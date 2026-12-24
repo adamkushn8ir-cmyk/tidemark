@@ -1,0 +1,144 @@
+@if (!signedIn()) {
+  <main class="door">
+    <form class="sheet door__form" (ngSubmit)="signIn()">
+      <h1 class="brand"><img src="favicon.svg" alt="" width="34" height="34">Tidemark</h1>
+      <label for="key">Access key</label>
+      <input id="key" name="key" type="password" autocomplete="current-password" [(ngModel)]="accessKey">
+      <button class="main" [disabled]="busy()">Open</button>
+      @if (message()) { <p class="problem" role="alert">{{ message() }}</p> }
+    </form>
+  </main>
+} @else {
+  <div class="desk">
+    <aside class="shelf">
+      <h1 class="brand"><img src="favicon.svg" alt="" width="28" height="28">Tidemark</h1>
+
+      <nav aria-label="Projects">
+        @for (item of dashboard()?.projects ?? []; track item.id) {
+          <button class="tab" [class.tab--on]="item.id === project()?.id" (click)="choose(item)">
+            <strong>{{ item.name }}</strong>
+            <span>{{ item.status }}</span>
+          </button>
+        }
+      </nav>
+
+      <form class="inline" (ngSubmit)="addProject()">
+        <input name="newProject" aria-label="New project name" placeholder="New project" maxlength="180" [(ngModel)]="newProject">
+        <button aria-label="Add project">Add</button>
+      </form>
+
+      <div class="shelf__foot">
+        <label class="link">
+          Import ChatGPT history
+          <input type="file" accept=".zip,.json" (change)="importHistory($event)">
+        </label>
+        <button class="link" (click)="signOut()">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="sheet talk">
+      <header class="talk__head">
+        <h2>{{ project()?.name ?? 'No project yet' }}</h2>
+        <form class="inline" role="search" (ngSubmit)="search()">
+          <input name="query" type="search" aria-label="Search conversations" placeholder="Search conversations" [(ngModel)]="query">
+          <button>Search</button>
+        </form>
+      </header>
+
+      <section class="log" #log aria-live="polite">
+        @if (results(); as found) {
+          <button class="link" (click)="results.set(null)">Back to the conversation</button>
+          @for (result of found; track result.id) {
+            <button class="hit" (click)="open(result.conversationId)">
+              <strong>{{ result.conversationTitle }}</strong>
+              <span>{{ result.content }}</span>
+              <time>{{ result.createdAt | date: 'd MMM y' }}</time>
+            </button>
+          } @empty {
+            <p class="quiet">Nothing found.</p>
+          }
+        } @else {
+          @for (line of lines(); track $index) {
+            <article class="line" [class.line--me]="line.role === 'user'">
+              <header>{{ line.role === 'user' ? 'You' : 'Tidemark' }} <time>{{ line.time | date: 'HH:mm' }}</time></header>
+              <p>{{ line.text }}</p>
+            </article>
+          } @empty {
+            <p class="quiet">Ask where this project got to.</p>
+          }
+        }
+      </section>
+
+      @if (message()) { <p class="problem" role="status">{{ message() }}</p> }
+
+      <form class="write" (ngSubmit)="send()">
+        <textarea name="draft" rows="2" aria-label="Message" placeholder="Write a message" [(ngModel)]="draft" (keydown.enter)="enter($event)"></textarea>
+        <button class="main" [disabled]="busy() || !draft.trim()">Send</button>
+        @if (dashboard()?.system?.aiConfigured) {
+          <button type="button" class="voice" [class.voice--on]="voiceOn()" (click)="toggleVoice()">
+            <i [style.width.%]="level() * 100"></i>
+            <span>{{ voiceOn() ? voiceState() + ' · stop' : 'Talk' }}</span>
+          </button>
+        }
+      </form>
+    </main>
+
+    @if (project(); as current) {
+      <aside class="card">
+        @if (editing(); as fields) {
+          <form class="sheet part" (ngSubmit)="save(current, fields)">
+            <label for="status">Status</label>
+            <input id="status" name="status" maxlength="80" [(ngModel)]="fields.status">
+            <label for="summary">About</label>
+            <textarea id="summary" name="summary" rows="3" [(ngModel)]="fields.summary"></textarea>
+            <label for="aim">Aim</label>
+            <textarea id="aim" name="aim" rows="3" [(ngModel)]="fields.currentObjective"></textarea>
+            <label for="next">Next step</label>
+            <textarea id="next" name="next" rows="2" [(ngModel)]="fields.nextAction"></textarea>
+            <div class="row">
+              <button class="main">Save</button>
+              <button type="button" class="link" (click)="editing.set(null)">Cancel</button>
+              <button type="button" class="link link--danger" (click)="removeProject(current)">Delete project</button>
+            </div>
+          </form>
+        } @else {
+          <section class="sheet part">
+            <div class="next">
+              <h3>Next step</h3>
+              <p>{{ current.nextAction || 'Not set' }}</p>
+            </div>
+            <h3>Aim</h3>
+            <p>{{ current.currentObjective || 'Not set' }}</p>
+            <h3>About</h3>
+            <p>{{ current.summary || 'Not set' }}</p>
+            <button class="link" (click)="edit(current)">Edit</button>
+          </section>
+        }
+
+        <section class="sheet part">
+          <h3>Notes</h3>
+          <ul>
+            @for (note of dashboard()?.notes ?? []; track note.id) {
+              <li><span>{{ note.content }}</span><button class="link" (click)="removeNote(current, note)" [attr.aria-label]="'Delete note: ' + note.content">Delete</button></li>
+            }
+          </ul>
+          <form class="inline" (ngSubmit)="addNote(current)">
+            <input name="newNote" aria-label="New note" placeholder="New note" maxlength="2000" [(ngModel)]="newNote">
+            <button>Add</button>
+          </form>
+        </section>
+
+        <section class="sheet part">
+          <h3>Conversations</h3>
+          @for (item of dashboard()?.recentConversations ?? []; track item.id) {
+            <button class="past" (click)="open(item.id)">
+              <span>{{ item.title }}</span>
+              <time>{{ item.updatedAt | date: 'd MMM' }}</time>
+            </button>
+          }
+          <button class="link" (click)="startNew()">Start a new one</button>
+        </section>
+      </aside>
+    }
+  </div>
+}

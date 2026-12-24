@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tidemark}
+      POSTGRES_USER: ${POSTGRES_USER:-tidemark}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - tidemark-postgres:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:56132:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tidemark} -d ${POSTGRES_DB:-tidemark}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ./backend/Tidemark.Api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Tidemark: Host=postgres;Port=5432;Database=${POSTGRES_DB:-tidemark};Username=${POSTGRES_USER:-tidemark};Password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      Tidemark__AccessKey: ${TIDEMARK_ACCESS_KEY:?set TIDEMARK_ACCESS_KEY in .env}
+      OpenAI__ApiKey: ${OPENAI_API_KEY:-}
+      OpenAI__ResponsesModel: ${OPENAI_RESPONSES_MODEL:-gpt-5.6}
+      OpenAI__RealtimeModel: ${OPENAI_REALTIME_MODEL:-gpt-realtime-2.1}
+      OpenAI__RealtimeVoice: ${OPENAI_REALTIME_VOICE:-cedar}
+      OpenAI__RealtimeVadEagerness: ${OPENAI_REALTIME_VAD_EAGERNESS:-low}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:56101:8080"
+
+  web:
+    build:
+      context: ./frontend/tidemark-ui
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:56100:80"
+
+volumes:
+  tidemark-postgres:
