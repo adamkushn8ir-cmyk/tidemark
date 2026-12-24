@@ -44,3 +44,15 @@ jobs:
           cache-dependency-path: frontend/tidemark-ui/package-lock.json
       - run: npm ci
       - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start everything with Docker and sign in through the web app
+        run: |
+          cp .env.example .env
+          sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only-password/; s/^TIDEMARK_ACCESS_KEY=.*/TIDEMARK_ACCESS_KEY=ci-only-key/' .env
+          docker compose up --build --detach
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors -X POST -H "X-Tidemark-Key: ci-only-key" http://localhost:56100/api/auth/verify
+          curl --fail --silent http://localhost:56100 | grep "<title>Tidemark</title>"
