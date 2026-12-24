@@ -2,19 +2,45 @@
 
 [![Tests](https://github.com/adamkushn8ir-cmyk/tidemark/actions/workflows/tests.yml/badge.svg)](https://github.com/adamkushn8ir-cmyk/tidemark/actions/workflows/tests.yml)
 
-A private assistant that remembers where each of your projects got to. Keep the status, aim, next step and notes for every project in one place, then ask about them by typing or talking.
+**A private assistant that remembers where each of your projects got to.**
 
-![A project open in Tidemark, with the conversation in the middle and the next step and notes on the right](docs/images/project.png)
+<img src="docs/images/demo.webp" alt="Asking about a half marathon and then a van conversion: Tidemark answers from each project's own status, next step and notes" width="100%">
+
+You put something down for three weeks, come back, and can't remember what you were about to do. Tidemark keeps the status, aim, next step and notes for each project in one place. Ask it where you got to and it tells you.
+
+The clip shows it running with no AI key at all, reading back what's stored. Add an OpenAI key and it answers in full sentences, and you can talk to it out loud.
 
 ## What it does
 
-- Keeps a status, aim, next step and notes for each project.
-- Answers questions using that project's details and notes.
-- Holds spoken conversations over WebRTC, with interruption and automatic reconnection.
-- Imports your ChatGPT export and files each conversation under the project it mentions.
-- Searches everything you've said or imported.
+- **Keeps your place.** A status, an aim, the next step and notes for each project.
+- **Answers about one project at a time.** A question about the van is never answered with something from the marathon.
+- **Talks.** Spoken conversations over WebRTC. You can interrupt, and it reconnects if the line drops.
+- **Takes in your history.** Import your ChatGPT export and each conversation is filed under the project it mentions.
+- **Finds things.** Search everything you've said or imported.
 
-Typed answers and voice use the OpenAI API. Without a key it still works: it reads back what you've stored, and voice is hidden.
+<table>
+<tr>
+<td width="50%"><img src="docs/images/project.webp" alt="A project with its next step, aim and notes on the right"></td>
+<td width="50%"><img src="docs/images/search.webp" alt="Searching past conversations for the word shoe"></td>
+</tr>
+<tr>
+<td>The next step is always the biggest thing in the project.</td>
+<td>Search reaches every project, not only the open one.</td>
+</tr>
+</table>
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    You((You)) --> Web[Angular app]
+    Web -->|projects, notes, questions| API[ASP.NET Core API]
+    API --> DB[(PostgreSQL)]
+    API -.->|only with a key| AI[OpenAI]
+    Web <-.->|voice, only with a key| AI
+```
+
+It runs on your own computer and needs an access key to open. The OpenAI key stays on the server, so the browser never sees it. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Built with Angular 22, ASP.NET Core 10 and PostgreSQL 17.
 
@@ -59,5 +85,3 @@ dotnet test
 ```
 
 They cover everything except live AI answers and voice, which need an OpenAI key.
-
-How the pieces fit together is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
