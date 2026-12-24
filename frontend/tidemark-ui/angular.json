@@ -27,7 +27,6 @@
               }
             ],
             "styles": [
-              "@fontsource-variable/bricolage-grotesque/index.css",
               "src/styles.css"
             ]
           },

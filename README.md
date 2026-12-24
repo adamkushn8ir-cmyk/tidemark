@@ -85,3 +85,9 @@ dotnet test
 ```
 
 They cover everything except live AI answers and voice, which need an OpenAI key.
+
+The typefaces are Figtree, Barlow Condensed and Geist Mono, each under the SIL Open Font License: [FONTS.txt](FONTS.txt).
+
+---
+
+<sub>More of my projects, all built to the same look: [FrontierForge](https://github.com/adamkushn8ir-cmyk/frontierforge) · [Nightshift](https://github.com/adamkushn8ir-cmyk/nightshift) · [Lodestone](https://github.com/adamkushn8ir-cmyk/lodestone) · [Yardstick](https://github.com/adamkushn8ir-cmyk/yardstick) · [Offline Chatbot](https://github.com/adamkushn8ir-cmyk/offline-chatbot) · [Baseline Studio](https://github.com/adamkushn8ir-cmyk/baseline-studio)</sub>

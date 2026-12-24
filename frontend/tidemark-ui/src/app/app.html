@@ -1,7 +1,7 @@
 @if (!signedIn()) {
   <main class="door">
     <form class="sheet door__form" (ngSubmit)="signIn()">
-      <h1 class="brand"><img src="favicon.svg" alt="" width="34" height="34">Tidemark</h1>
+      <h1 class="brand">Tidemark</h1>
       <label for="key">Access key</label>
       <input id="key" name="key" type="password" autocomplete="current-password" [(ngModel)]="accessKey">
       <button class="main" [disabled]="busy()">Open</button>
@@ -11,7 +11,7 @@
 } @else {
   <div class="desk">
     <aside class="shelf">
-      <h1 class="brand"><img src="favicon.svg" alt="" width="28" height="28">Tidemark</h1>
+      <h1 class="brand">Tidemark</h1>
 
       <nav aria-label="Projects">
         @for (item of dashboard()?.projects ?? []; track item.id) {
