@@ -1,14 +1,14 @@
 :root {
   color-scheme: light;
-  --paper: #f3eee3;
-  --sheet: #fffdf8;
-  --ink: #1f2f2c;
-  --soft: #5f6d68;
-  --line: #ddd5c4;
-  --green: #24433e;
-  --clay: #b9501f;
-  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  background: var(--paper);
+  --water: #cfe1e6;
+  --sheet: #f6fbfc;
+  --ink: #0b2733;
+  --soft: #47616d;
+  --line: #b3cbd2;
+  --deep: #0a4259;
+  --buoy: #d63c1e;
+  font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  background: var(--water);
   color: var(--ink);
 }
 
@@ -17,4 +17,4 @@ html, body { margin: 0; height: 100%; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; opacity: .5; }
-:focus-visible { outline: 3px solid var(--clay); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--buoy); outline-offset: 2px; }
