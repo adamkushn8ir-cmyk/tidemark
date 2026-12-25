@@ -36,6 +36,9 @@ time { color: var(--text-muted); font: 500 .75rem var(--font-mono); letter-spaci
 .tab span { color: var(--text-muted); font-size: .86rem; }
 .tab--on, .tab--on:hover { background: var(--wash); }
 
+.pickup { min-height: 40px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface-0); font-weight: 600; font-size: 14px; text-align: left; }
+.pickup:hover, .pickup--on { border-color: var(--accent); }
+
 .talk { display: flex; flex-direction: column; min-height: 0; }
 .talk__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 22px; border-bottom: 1px solid var(--line); }
 .talk__head h2 { font: 600 30px/1.1 var(--font-display); letter-spacing: .01em; text-transform: uppercase; overflow-wrap: anywhere; }
@@ -48,6 +51,13 @@ time { color: var(--text-muted); font: 500 .75rem var(--font-mono); letter-spaci
 .hit { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-0); text-align: left; }
 .hit:hover { border-color: var(--line-strong); }
 .hit span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.hit--first { border-color: var(--accent); }
+.hit time { letter-spacing: .04em; }
+.aside { color: var(--text-muted); font-size: .86rem; }
+.aside--foot { margin: 0 22px; }
+.asks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: auto; }
+.asks button { padding: 8px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface-0); font-size: 14px; }
+.asks button:hover { border-color: var(--accent); }
 .write { display: flex; align-items: stretch; gap: 8px; padding: 16px 22px; }
 .write textarea { resize: none; }
 .voice { position: relative; min-width: 84px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface-0); font-weight: 500; font-size: 14px; }
@@ -60,13 +70,23 @@ time { color: var(--text-muted); font: 500 .75rem var(--font-mono); letter-spaci
 .part h3, .part label { font: 500 12px/1.2 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); }
 .part p { line-height: 1.45; overflow-wrap: anywhere; }
 .part p + h3 { margin-top: 8px; }
-.next { margin: -18px -18px 6px; padding: 18px; border-radius: 19px 19px 0 0; background: var(--accent); color: var(--on-accent); }
+.next { display: grid; grid-template-columns: minmax(0, 1fr); margin: -18px -18px 6px; padding: 18px; border-radius: 19px 19px 0 0; background: var(--accent); color: var(--on-accent); }
 .next h3 { color: var(--on-accent); opacity: .75; }
 .next p { margin-top: 6px; font-size: 1.35rem; font-weight: 600; line-height: 1.2; }
+.next .inline { margin-top: 12px; }
+.next .inline input { border-color: transparent; color: var(--text); }
+.next .inline button { border-color: var(--on-accent); background: var(--on-accent); color: var(--accent); }
+.next .link { margin-top: 8px; color: var(--on-accent); text-decoration-color: currentColor; font-size: .86rem; }
+.tick { justify-self: start; margin-top: 12px; min-height: 34px; padding: 0 18px; border: 1px solid var(--on-accent); border-radius: var(--radius-pill); background: none; color: var(--on-accent); font-weight: 600; font-size: 14px; }
+.tick:hover { background: var(--on-accent); color: var(--accent); }
 .part ul { display: grid; gap: 10px; padding: 0; list-style: none; }
 .part li { display: flex; justify-content: space-between; gap: 12px; line-height: 1.4; }
 .part li span { overflow-wrap: anywhere; }
 .part li .link { flex: none; align-self: start; font-size: .84rem; }
+.part .history { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.part .history li { display: grid; grid-template-columns: 56px minmax(0, 1fr); justify-content: start; gap: 8px; }
+.history time { padding-top: 3px; letter-spacing: .02em; white-space: nowrap; }
+.history__done span { font-weight: 600; }
 .past { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border: 0; background: none; text-align: left; }
 .past span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .past time { flex: none; }

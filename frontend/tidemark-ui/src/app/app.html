@@ -13,6 +13,8 @@
     <aside class="shelf">
       <h1 class="brand">Tidemark</h1>
 
+      <button class="pickup" [class.pickup--on]="pickup()" (click)="showPickup()">What to pick up</button>
+
       <nav aria-label="Projects">
         @for (item of dashboard()?.projects ?? []; track item.id) {
           <button class="tab" [class.tab--on]="item.id === project()?.id" (click)="choose(item)">
@@ -38,7 +40,7 @@
 
     <main class="sheet talk">
       <header class="talk__head">
-        <h2>{{ project()?.name ?? 'No project yet' }}</h2>
+        <h2>{{ pickup() ? 'What to pick up' : project()?.name ?? 'No project yet' }}</h2>
         <form class="inline" role="search" (ngSubmit)="search()">
           <input name="query" type="search" aria-label="Search conversations" placeholder="Search conversations" [(ngModel)]="query">
           <button>Search</button>
@@ -46,7 +48,23 @@
       </header>
 
       <section class="log" #log aria-live="polite">
-        @if (results(); as found) {
+        @if (pickup(); as list) {
+          <button class="link" (click)="pickup.set(null)">Back to the conversation</button>
+          @for (item of list; track item.id) {
+            @if (!item.closed) {
+              <button class="hit" [class.hit--first]="$first && item.ready" (click)="pick(item)">
+                <strong>{{ item.name }}</strong>
+                <span>{{ item.ready ? item.nextAction : 'No next step set' }}</span>
+                <time>{{ quiet(item.quietDays) }}</time>
+              </button>
+            }
+          } @empty {
+            <p class="quiet">No projects yet.</p>
+          }
+          @if (closedNames(list); as closed) {
+            <p class="aside">Left out as finished or on hold: {{ closed }}</p>
+          }
+        } @else if (results(); as found) {
           <button class="link" (click)="results.set(null)">Back to the conversation</button>
           @for (result of found; track result.id) {
             <button class="hit" (click)="open(result.conversationId)">
@@ -64,12 +82,21 @@
               <p>{{ line.text }}</p>
             </article>
           } @empty {
-            <p class="quiet">Ask where this project got to.</p>
+            @if (project()) {
+              <div class="asks">
+                @for (question of asks; track question) {
+                  <button (click)="ask(question)">{{ question }}</button>
+                }
+              </div>
+            } @else {
+              <p class="quiet">Add a project to begin.</p>
+            }
           }
         }
       </section>
 
       @if (message()) { <p class="problem" role="status">{{ message() }}</p> }
+      @if (dashboard() && !dashboard()?.system?.aiConfigured) { <p class="aside aside--foot">No AI key: answers are read back from what's stored</p> }
 
       <form class="write" (ngSubmit)="send()">
         <textarea name="draft" rows="2" aria-label="Message" placeholder="Write a message" [(ngModel)]="draft" (keydown.enter)="enter($event)"></textarea>
@@ -106,6 +133,15 @@
             <div class="next">
               <h3>Next step</h3>
               <p>{{ current.nextAction || 'Not set' }}</p>
+              @if (ticking()) {
+                <form class="inline" (ngSubmit)="stepDone(current)">
+                  <input name="nextStep" aria-label="What comes next" placeholder="What comes next?" [(ngModel)]="nextStep">
+                  <button>Save</button>
+                </form>
+                <button type="button" class="link" (click)="ticking.set(false)">Cancel</button>
+              } @else if (current.nextAction) {
+                <button class="tick" (click)="ticking.set(true)">Done</button>
+              }
             </div>
             <h3>Aim</h3>
             <p>{{ current.currentObjective || 'Not set' }}</p>
@@ -126,6 +162,18 @@
             <input name="newNote" aria-label="New note" placeholder="New note" maxlength="2000" [(ngModel)]="newNote">
             <button>Add</button>
           </form>
+        </section>
+
+        <section class="sheet part">
+          <h3>History</h3>
+          <ol class="history">
+            @for (line of allHistory() ? history() : history().slice(0, 6); track $index) {
+              <li [class.history__done]="line.kind === 'done'"><time>{{ line.at | date: 'd MMM' }}</time><span>{{ said(line) }}</span></li>
+            }
+          </ol>
+          @if (history().length > 6 && !allHistory()) {
+            <button class="link" (click)="allHistory.set(true)">All {{ history().length }}</button>
+          }
         </section>
 
         <section class="sheet part">

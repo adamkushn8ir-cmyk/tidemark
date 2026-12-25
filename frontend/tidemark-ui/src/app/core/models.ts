@@ -59,4 +59,23 @@ export interface SearchResult {
   conversationTitle: string;
 }
 
+/** One thing that happened to a project. `kind` is started, status, aim, next, done or note. */
+export interface HistoryLine {
+  kind: string;
+  text: string;
+  before?: string;
+  at: string;
+}
+
+/** One project on the pick-up list. Closed ones come last and are never suggested. */
+export interface PickupItem {
+  id: string;
+  name: string;
+  status: string;
+  nextAction: string;
+  quietDays: number;
+  ready: boolean;
+  closed: boolean;
+}
+
 export type ProjectFields = Pick<Project, 'summary' | 'status' | 'currentObjective' | 'nextAction'>;

@@ -8,6 +8,7 @@ public sealed class TidemarkDbContext(DbContextOptions<TidemarkDbContext> option
     public DbSet<ConversationEntity> Conversations => Set<ConversationEntity>();
     public DbSet<MessageEntity> Messages => Set<MessageEntity>();
     public DbSet<NoteEntity> Notes => Set<NoteEntity>();
+    public DbSet<EventEntity> Events => Set<EventEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -37,6 +38,16 @@ public sealed class TidemarkDbContext(DbContextOptions<TidemarkDbContext> option
             entity.HasOne(x => x.Conversation)
                 .WithMany(x => x.Messages)
                 .HasForeignKey(x => x.ConversationId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<EventEntity>(entity =>
+        {
+            entity.Property(x => x.Kind).HasMaxLength(20);
+            entity.HasIndex(x => new { x.ProjectId, x.At });
+            entity.HasOne(x => x.Project)
+                .WithMany(x => x.Events)
+                .HasForeignKey(x => x.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

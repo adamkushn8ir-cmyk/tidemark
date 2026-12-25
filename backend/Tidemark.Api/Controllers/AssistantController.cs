@@ -8,7 +8,7 @@ namespace Tidemark.Api.Controllers;
 
 [ApiController]
 [Route("api/assistant")]
-public sealed class AssistantController(TidemarkDbContext db, OpenAiService openAi) : ControllerBase
+public sealed class AssistantController(TidemarkDbContext db, OpenAiService openAi, TimeProvider time) : ControllerBase
 {
     [HttpPost("message")]
     public async Task<ActionResult<AssistantMessageResponse>> Message(
@@ -34,7 +34,8 @@ public sealed class AssistantController(TidemarkDbContext db, OpenAiService open
             {
                 ProjectId = request.ProjectId,
                 Title = request.Text.Trim().Length > 80 ? request.Text.Trim()[..80] : request.Text.Trim(),
-                Source = "tidemark"
+                Source = "tidemark",
+                StartedAt = time.GetUtcNow()
             };
             db.Conversations.Add(conversation);
         }
@@ -43,10 +44,11 @@ public sealed class AssistantController(TidemarkDbContext db, OpenAiService open
         {
             ConversationId = conversation.Id,
             Role = "user",
-            Content = request.Text.Trim()
+            Content = request.Text.Trim(),
+            CreatedAt = time.GetUtcNow()
         };
         db.Messages.Add(userMessage);
-        conversation.UpdatedAt = DateTimeOffset.UtcNow;
+        conversation.UpdatedAt = userMessage.CreatedAt;
         await db.SaveChangesAsync(cancellationToken);
 
         var recent = await db.Messages
@@ -57,23 +59,25 @@ public sealed class AssistantController(TidemarkDbContext db, OpenAiService open
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
-        var reply = await openAi.ReplyAsync(request.ProjectId, recent, request.Text.Trim(), cancellationToken);
+        var reply = await openAi.ReplyAsync(request.ProjectId, conversation.Id, recent, request.Text.Trim(), cancellationToken);
         var assistantMessage = new MessageEntity
         {
             ConversationId = conversation.Id,
             Role = "assistant",
-            Content = reply
+            Content = reply.Text,
+            ReadBack = reply.ReadBack,
+
+            // Always after the question, even when the two land within one tick of the clock.
+            CreatedAt = Later(time.GetUtcNow(), userMessage.CreatedAt)
         };
         db.Messages.Add(assistantMessage);
         conversation.UpdatedAt = assistantMessage.CreatedAt;
 
-        if (request.ProjectId is Guid projectId)
-        {
-            var project = await db.Projects.SingleOrDefaultAsync(x => x.Id == projectId, cancellationToken);
-            if (project is not null) project.LastActivityAt = DateTimeOffset.UtcNow;
-        }
-
+        // Asking about a project is not working on it. Only a change to the project counts as
+        // touching it, or asking "what should I pick up?" would move the project it was asked from.
         await db.SaveChangesAsync(cancellationToken);
-        return Ok(new AssistantMessageResponse(conversation.Id, request.Text.Trim(), reply, assistantMessage.CreatedAt));
+        return Ok(new AssistantMessageResponse(conversation.Id, request.Text.Trim(), reply.Text, assistantMessage.CreatedAt));
     }
+
+    private static DateTimeOffset Later(DateTimeOffset now, DateTimeOffset than) => now > than ? now : than.AddMilliseconds(1);
 }

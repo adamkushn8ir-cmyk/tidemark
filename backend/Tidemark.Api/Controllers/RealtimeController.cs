@@ -29,7 +29,8 @@ public sealed class RealtimeController(
         var offerSdp = await reader.ReadToEndAsync(cancellationToken);
         if (string.IsNullOrWhiteSpace(offerSdp)) return BadRequest("An SDP offer is required.");
 
-        var projects = await db.Projects.AsNoTracking().Include(x => x.Notes).OrderByDescending(x => x.LastActivityAt).ToListAsync(cancellationToken);
+        var projects = await db.Projects.AsNoTracking().Include(x => x.Notes).Include(x => x.Events).AsSplitQuery()
+            .OrderByDescending(x => x.LastActivityAt).ToListAsync(cancellationToken);
         var selectedProject = projectId is null ? null : projects.FirstOrDefault(x => x.Id == projectId);
         var session = new
         {

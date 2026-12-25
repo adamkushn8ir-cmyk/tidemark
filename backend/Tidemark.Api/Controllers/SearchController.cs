@@ -18,6 +18,7 @@ public sealed class SearchController(TidemarkDbContext db) : ControllerBase
 
         var results = await db.Messages
             .Where(x => (request.ProjectId == null || x.Conversation.ProjectId == request.ProjectId) &&
+                        !x.ReadBack &&
                         (EF.Functions.ILike(x.Content, pattern) || EF.Functions.ILike(x.Conversation.Title, pattern)))
             .OrderByDescending(x => x.CreatedAt)
             .Take(200)

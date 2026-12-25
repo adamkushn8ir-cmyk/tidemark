@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, ElementRef, OnDestroy, OnInit, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from './core/api.service';
-import { Dashboard, Line, Note, Project, ProjectFields, SearchResult } from './core/models';
+import { Dashboard, HistoryLine, Line, Note, PickupItem, Project, ProjectFields, SearchResult } from './core/models';
 import { RealtimeVoiceService } from './core/realtime-voice.service';
 
 const KEY = 'tidemark-access-key';
@@ -26,6 +26,10 @@ export class App implements OnInit, OnDestroy {
   readonly lines = signal<Line[]>([]);
   readonly results = signal<SearchResult[] | null>(null);
   readonly editing = signal<ProjectFields | null>(null);
+  readonly history = signal<HistoryLine[]>([]);
+  readonly allHistory = signal(false);
+  readonly pickup = signal<PickupItem[] | null>(null);
+  readonly ticking = signal(false);
   readonly voiceOn = signal(false);
   readonly voiceState = signal('');
   readonly level = signal(0);
@@ -35,6 +39,10 @@ export class App implements OnInit, OnDestroy {
   query = '';
   newProject = '';
   newNote = '';
+  nextStep = '';
+
+  /** Asked with one press from an empty conversation. */
+  readonly asks = ['Where did I get to?', "What's next?", 'What have I done so far?'];
   conversationId?: string;
 
   ngOnInit(): void {
@@ -83,6 +91,7 @@ export class App implements OnInit, OnDestroy {
         this.dashboard.set(data);
         this.project.set(data.selectedProject);
         this.busy.set(false);
+        this.loadHistory(data.selectedProject);
       },
       error: error => this.fail(error, 'Could not load your projects.')
     });
@@ -91,7 +100,72 @@ export class App implements OnInit, OnDestroy {
   choose(project: Project): void {
     this.startNew();
     this.editing.set(null);
+    this.ticking.set(false);
+    this.allHistory.set(false);
     this.load(project.id);
+  }
+
+  private loadHistory(project?: Project): void {
+    if (!project) {
+      this.history.set([]);
+      return;
+    }
+    this.api.history(project.id).subscribe({
+      next: lines => this.history.set(lines),
+      error: () => this.history.set([])
+    });
+  }
+
+  /** Ticks the next step off and sets what follows it, which may be nothing yet. */
+  stepDone(project: Project): void {
+    this.api.stepDone(project.id, this.nextStep.trim()).subscribe({
+      next: () => {
+        this.nextStep = '';
+        this.ticking.set(false);
+        this.load(project.id);
+      },
+      error: error => this.fail(error, 'Could not tick that off.')
+    });
+  }
+
+  showPickup(): void {
+    this.api.pickup().subscribe({
+      next: list => {
+        this.results.set(null);
+        this.pickup.set(list);
+      },
+      error: error => this.fail(error, 'Could not work out what to pick up.')
+    });
+  }
+
+  pick(item: PickupItem): void {
+    const project = this.dashboard()?.projects.find(candidate => candidate.id === item.id);
+    if (project) this.choose(project);
+  }
+
+  ask(question: string): void {
+    this.draft = question;
+    this.send();
+  }
+
+  closedNames(list: PickupItem[]): string {
+    return list.filter(item => item.closed).map(item => item.name).join(', ');
+  }
+
+  quiet(days: number): string {
+    return days === 0 ? 'Touched in the last day' : days === 1 ? 'Quiet for a day' : `Quiet for ${days} days`;
+  }
+
+  /** A line of history in a few words. The words after the label are always the user's own. */
+  said(line: HistoryLine): string {
+    switch (line.kind) {
+      case 'done': return `Done: ${line.text}`;
+      case 'next': return line.text ? `Next: ${line.text}` : 'Next step cleared';
+      case 'status': return `Status: ${line.before} → ${line.text}`;
+      case 'aim': return line.text ? `Aim: ${line.text}` : 'Aim cleared';
+      case 'note': return `Note: ${line.text}`;
+      default: return 'Started';
+    }
   }
 
   addProject(): void {
@@ -157,6 +231,7 @@ export class App implements OnInit, OnDestroy {
     this.conversationId = undefined;
     this.lines.set([]);
     this.results.set(null);
+    this.pickup.set(null);
     this.message.set('');
   }
 
@@ -166,6 +241,7 @@ export class App implements OnInit, OnDestroy {
       next: conversation => {
         this.conversationId = conversation.id;
         this.results.set(null);
+        this.pickup.set(null);
         this.lines.set(conversation.messages.map(m => ({ role: m.role, text: m.content, time: new Date(m.createdAt) })));
         this.scroll();
       },
@@ -179,6 +255,8 @@ export class App implements OnInit, OnDestroy {
     this.draft = '';
     this.message.set('');
     this.busy.set(true);
+    this.results.set(null);
+    this.pickup.set(null);
     this.add('user', text);
 
     this.api.sendMessage(this.project()?.id, this.conversationId, text).subscribe({
@@ -204,7 +282,10 @@ export class App implements OnInit, OnDestroy {
       return;
     }
     this.api.search(query).subscribe({
-      next: results => this.results.set(results),
+      next: results => {
+        this.pickup.set(null);
+        this.results.set(results);
+      },
       error: error => this.fail(error, 'The search did not work.')
     });
   }

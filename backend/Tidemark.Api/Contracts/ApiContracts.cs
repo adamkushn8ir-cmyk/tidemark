@@ -6,3 +6,4 @@ public sealed record ProjectCreateRequest(string Name, string? Summary, string? 
 public sealed record ProjectUpdateRequest(string? Summary, string? Status, string? CurrentObjective, string? NextAction);
 public sealed record NoteRequest(string Content);
 public sealed record SearchRequest(string Query, Guid? ProjectId);
+public sealed record StepDoneRequest(string? Next);

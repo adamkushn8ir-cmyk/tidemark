@@ -14,11 +14,17 @@ namespace Tidemark.Api.Tests;
 /// <summary>
 /// Drives the real API over HTTP against a real PostgreSQL, named by TIDEMARK_TEST_POSTGRES.
 /// </summary>
-public sealed class ApiFixture : WebApplicationFactory<Program>
+public class ApiFixture : WebApplicationFactory<Program>
 {
     public const string Key = "test-access-key";
 
     private readonly string _database = $"tidemark_test_{Guid.NewGuid():N}";
+
+    /// <summary>The API's clock. Tests move it forward to let a project go quiet.</summary>
+    public MovableClock Clock { get; } = new();
+
+    /// <summary>Empty by default: nothing in these tests may reach a real AI service.</summary>
+    protected virtual string AiKey => "";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -28,7 +34,16 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
 
         builder.UseSetting("ConnectionStrings:Tidemark", $"{server};Database={_database}");
         builder.UseSetting("Tidemark:AccessKey", Key);
-        builder.UseSetting("OpenAI:ApiKey", "");
+        builder.UseSetting("OpenAI:ApiKey", AiKey);
+        builder.ConfigureServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(Clock);
+            Replace(services);
+        });
+    }
+
+    protected virtual void Replace(IServiceCollection services)
+    {
     }
 
     public HttpClient SignedIn()
@@ -47,6 +62,16 @@ public sealed class ApiFixture : WebApplicationFactory<Program>
 
         await base.DisposeAsync();
     }
+}
+
+/// <summary>The real clock, moved forward by however far a test has said.</summary>
+public sealed class MovableClock : TimeProvider
+{
+    private TimeSpan _ahead;
+
+    public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + _ahead;
+
+    public void Pass(TimeSpan time) => _ahead += time;
 }
 
 public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
@@ -124,6 +149,38 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
         var search = await _client.PostAsJsonAsync("/api/search", new { query = "zitherbridge" });
         var hit = Assert.Single((await search.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray());
         Assert.Equal(conversationId, hit.GetProperty("conversationId").GetGuid());
+    }
+
+    [Fact]
+    public async Task AnAnswerThatOnlyReadTheProjectBack_IsNotFoundBySearch_NorQuotedLaterAsSomethingSaid()
+    {
+        var id = await AddProjectAsync("Brew the stout");
+        await _client.PostAsJsonAsync($"/api/projects/{id}/notes", new { content = "Mash at 67 degrees for the oatmeal." });
+
+        // The answer repeats the note. The note is in the conversation now, but nobody said it there.
+        var first = await SayAsync(id, null, "What about the oatmeal?");
+        Assert.Contains("Mash at 67 degrees for the oatmeal.", first.GetProperty("assistantText").GetString());
+
+        var search = await _client.PostAsJsonAsync("/api/search", new { query = "67 degrees" });
+        Assert.Empty((await search.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray());
+
+        // The question itself was said, and is found.
+        var asked = await _client.PostAsJsonAsync("/api/search", new { query = "oatmeal" });
+        var hit = Assert.Single((await asked.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray());
+        Assert.Equal("user", hit.GetProperty("role").GetString());
+
+        // Asked again in a new conversation, the note is given once, and the old answer is not quoted beside it.
+        var second = (await SayAsync(id, null, "Remind me about the oatmeal")).GetProperty("assistantText").GetString()!;
+        Assert.Equal("From your notes:\n- Mash at 67 degrees for the oatmeal.", second);
+    }
+
+    [Fact]
+    public async Task WithNoAiKey_AVoiceCallIsRefused_BeforeAnythingIsSentAnywhere()
+    {
+        using var offer = new StringContent("v=0\r\n", Encoding.UTF8, "application/sdp");
+        using var response = await _client.PostAsync("/api/realtime/session", offer);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
     [Fact]

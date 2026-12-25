@@ -9,6 +9,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHttpClient();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<OpenAiService>();
 builder.Services.AddScoped<ChatGptImportService>();
 builder.Services.AddDbContext<TidemarkDbContext>(options =>

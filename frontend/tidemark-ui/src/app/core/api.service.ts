@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { AssistantReply, Conversation, Dashboard, ProjectFields, SearchResult } from './models';
+import { AssistantReply, Conversation, Dashboard, HistoryLine, PickupItem, ProjectFields, SearchResult } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -24,6 +24,19 @@ export class ApiService {
 
   deleteProject(id: string) {
     return this.http.delete<void>(`/api/projects/${id}`);
+  }
+
+  /** Ticks the next step off. `next` is what follows it, or empty for nothing yet. */
+  stepDone(id: string, next: string) {
+    return this.http.post<void>(`/api/projects/${id}/done`, { next });
+  }
+
+  history(id: string) {
+    return this.http.get<HistoryLine[]>(`/api/projects/${id}/history`);
+  }
+
+  pickup() {
+    return this.http.get<PickupItem[]>('/api/pickup');
   }
 
   addNote(projectId: string, content: string) {
